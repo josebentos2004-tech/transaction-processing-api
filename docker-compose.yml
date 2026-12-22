@@ -1,0 +1,38 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: transaction-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: transaction_db
+      MYSQL_USER: app_user
+      MYSQL_PASSWORD: change_me_local
+      MYSQL_ROOT_PASSWORD: change_root_local
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pchange_root_local"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    container_name: transaction-api
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/transaction_db?createDatabaseIfNotExist=true
+      DB_USERNAME: app_user
+      DB_PASSWORD: change_me_local
+      APP_DEMO_USERNAME: operator
+      APP_DEMO_PASSWORD: change_this_password
+    ports:
+      - "8080:8080"
+
+volumes:
+  mysql_data:
